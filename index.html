@@ -1,0 +1,750 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel de Controle</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Biblioteca de Ícones Lucide -->
+    <script src="https://unpkg.com/lucide@0.303.0/dist/umd/lucide.min.js"></script>
+    <!-- Chart.js para o gráfico de vendas -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+        }
+        if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark')
+        } else {
+            document.documentElement.classList.remove('dark')
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .modal-enter { animation: fadeIn 0.3s ease-out; }
+        .modal-leave { animation: fadeOut 0.3s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+        @keyframes fadeOut { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(0.95); } }
+    </style>
+</head>
+<body class="bg-gray-100 dark:bg-gray-900 transition-colors duration-300">
+
+    <!-- Seção de Login (visível no início) -->
+    <div id="login-section">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="w-full max-w-md bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-8 space-y-6">
+                <div class="text-center">
+                    <i data-lucide="shield-check" class="mx-auto h-12 w-12 text-blue-600"></i>
+                    <h1 class="text-3xl font-bold text-gray-800 dark:text-gray-100 mt-4">Acesso Restrito</h1>
+                    <p class="text-gray-500 dark:text-gray-400 mt-2">Faça login para acessar o painel.</p>
+                </div>
+                <form id="loginForm" class="space-y-6">
+                    <div>
+                        <label for="user" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Usuário</label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <i data-lucide="user" class="w-5 h-5 text-gray-400"></i>
+                            </div>
+                            <input type="text" id="user" name="user" placeholder="Digite seu usuário" class="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="password" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Senha</label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <i data-lucide="lock" class="w-5 h-5 text-gray-400"></i>
+                            </div>
+                            <input type="password" id="password" name="password" placeholder="••••••••" class="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                        </div>
+                    </div>
+                    <div id="errorMessage" class="hidden text-sm text-center text-red-600 dark:text-red-400 p-2 bg-red-100 dark:bg-red-900/30 rounded-lg">
+                        Usuário ou senha inválidos. Tente novamente.
+                    </div>
+                    <div>
+                        <button type="submit" class="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition duration-200">
+                            Entrar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Seção do Dashboard (inicialmente oculta) -->
+    <div id="dashboard-section" class="hidden">
+        <div class="container mx-auto p-4 sm:p-6 lg:p-8">
+            <!-- Cabeçalho do Dashboard -->
+            <header class="mb-8">
+                <div class="flex flex-wrap justify-between items-center gap-4">
+                    <div>
+                        <div class="flex items-center gap-4">
+                            <h1 class="text-3xl font-bold text-gray-800 dark:text-gray-100">Painel do administrador</h1>
+                            <div class="flex items-center space-x-2">
+                                <button id="theme-toggle" class="p-2 rounded-full text-gray-500 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-100 dark:focus:ring-offset-gray-900 focus:ring-blue-500 transition-all">
+                                    <span class="sr-only">Alternar tema</span>
+                                    <i data-lucide="sun" class="w-6 h-6 hidden dark:block"></i>
+                                    <i data-lucide="moon" class="w-6 h-6 block dark:hidden"></i>
+                                </button>
+                                <button id="logoutBtn" class="p-2 rounded-full text-gray-500 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-100 dark:focus:ring-offset-gray-900 focus:ring-blue-500 transition-all">
+                                    <span class="sr-only">Sair</span>
+                                    <i data-lucide="log-out" class="w-6 h-6"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <p class="text-gray-500 dark:text-gray-400 mt-1">Gerencie as informações dos seus clientes em um só lugar.</p>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <div class="flex items-center space-x-3 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 px-4 py-2 rounded-lg shadow-sm">
+                            <i data-lucide="wallet" class="w-6 h-6 text-green-500"></i>
+                            <div class="flex items-center">
+                                <div>
+                                    <span class="text-xs text-gray-500 dark:text-gray-400">Saldo Atual</span>
+                                    <p id="balance-value" data-balance="412.16" class="font-bold text-lg text-gray-800 dark:text-gray-100">R$ 412,16</p>
+                                    <input type="number" id="balance-input" step="0.01" class="hidden w-36 px-2 py-1 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                </div>
+                                <div class="flex items-center ml-2 space-x-1 self-end mb-1">
+                                    <div id="balance-actions">
+                                        <button id="edit-balance-btn" class="p-1 rounded-full text-gray-500 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700 focus:outline-none" title="Editar Saldo">
+                                            <i data-lucide="edit" class="w-4 h-4"></i>
+                                        </button>
+                                        <button id="save-balance-btn" class="hidden p-1 rounded-full text-green-600 hover:bg-gray-200 dark:hover:bg-gray-700 focus:outline-none" title="Salvar Saldo">
+                                            <i data-lucide="check" class="w-4 h-4"></i>
+                                        </button>
+                                    </div>
+                                    <button id="toggle-balance" class="p-1 rounded-full text-gray-500 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700 focus:outline-none" title="Ocultar/Mostrar Saldo">
+                                        <i id="balance-icon" data-lucide="eye" class="w-5 h-5"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+            <div id="stats-section" class="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-8">
+                <div class="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 flex items-center space-x-4">
+                    <div class="bg-green-100 dark:bg-green-900 p-3 rounded-full"> <i data-lucide="user-check" class="w-6 h-6 text-green-500"></i> </div>
+                    <div>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">Clientes Ativos</p>
+                        <p id="active-clients-count" class="text-2xl font-bold text-gray-800 dark:text-gray-100">0</p>
+                    </div>
+                </div>
+                <div class="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 flex items-center space-x-4">
+                    <div class="bg-red-100 dark:bg-red-900 p-3 rounded-full"> <i data-lucide="user-x" class="w-6 h-6 text-red-500"></i> </div>
+                    <div>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">Clientes Inativos</p>
+                        <p id="inactive-clients-count" class="text-2xl font-bold text-gray-800 dark:text-gray-100">0</p>
+                    </div>
+                </div>
+            </div>
+            <main class="mb-8">
+                <div class="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6">
+                    <div class="flex flex-col sm:flex-row justify-between items-center mb-4 gap-4">
+                        <h2 class="text-xl font-semibold text-gray-700 dark:text-gray-200">Lista de Clientes</h2>
+                        <button id="addClientBtn" class="w-full sm:w-auto bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg shadow-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-75 transition duration-200 flex items-center justify-center space-x-2">
+                            <i data-lucide="plus-circle" class="w-5 h-5"></i>
+                            <span>Adicionar Cliente</span>
+                        </button>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-4 mb-6 pb-4 border-b border-gray-200 dark:border-gray-700">
+                        <div class="relative flex-grow min-w-[200px]">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"> <i data-lucide="search" class="w-5 h-5 text-gray-400"></i> </div>
+                            <input type="text" id="searchInput" placeholder="Pesquisar por nome..." class="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <select id="statusFilter" class="w-full sm:w-auto py-2 pl-3 pr-8 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="todos">Todos os Status</option>
+                            <option value="ativo">Ativo</option>
+                            <option value="inativo">Inativo</option>
+                        </select>
+                        <select id="renewalFilter" class="w-full sm:w-auto py-2 pl-3 pr-8 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="todos">Toda Renovação</option>
+                            <option value="renovado">Renovado</option>
+                            <option value="nao_renovado">Não Renovado</option>
+                        </select>
+                        <button id="clearFiltersBtn" class="w-full sm:w-auto bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 font-semibold py-2 px-4 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-500 focus:outline-none focus:ring-2 focus:ring-gray-400 transition duration-200 flex items-center justify-center space-x-2">
+                            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                            <span>Limpar</span>
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                            <thead class="bg-gray-50 dark:bg-gray-700">
+                                <tr>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Nome Completo</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Contato</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Data da Compra</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Data de Vencimento</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Status</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Renovação</th>
+                                    <th scope="col" class="relative px-6 py-3"> <span class="sr-only">Ações</span> </th>
+                                </tr>
+                            </thead>
+                            <tbody id="clientTableBody" class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700"></tbody>
+                        </table>
+                    </div>
+                    <div id="emptyState" class="hidden text-center py-12">
+                        <i data-lucide="users" class="mx-auto h-12 w-12 text-gray-400"></i>
+                        <h3 class="mt-2 text-sm font-medium text-gray-900 dark:text-gray-200">Nenhum cliente encontrado</h3>
+                        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Tente ajustar seus filtros de busca ou adicione um novo cliente.</p>
+                    </div>
+                </div>
+            </main>
+            <section class="mb-8">
+                <div class="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6">
+                    <h2 class="text-xl font-semibold text-gray-700 dark:text-gray-200 mb-6">Desempenho de Vendas</h2>
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                        <div class="lg:col-span-2"> <canvas id="salesChart"></canvas> </div>
+                        <div>
+                            <h3 class="text-lg font-medium text-gray-800 dark:text-gray-100 mb-4">Adicionar Registro de Venda</h3>
+                            <form id="addSaleForm" class="space-y-4">
+                                <div>
+                                    <label for="saleDateInput" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Data da Venda</label>
+                                    <input type="date" id="saleDateInput" name="saleDateInput" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                                </div>
+                                <div>
+                                    <label for="saleAmountInput" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Valor (R$)</label>
+                                    <input type="number" id="saleAmountInput" name="saleAmountInput" min="0" step="0.01" placeholder="Ex: 150.50" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                                </div>
+                                <button type="submit" class="w-full bg-green-600 text-white font-semibold py-2 px-4 rounded-lg shadow-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-opacity-75 transition duration-200 flex items-center justify-center space-x-2">
+                                    <i data-lucide="save" class="w-5 h-5"></i>
+                                    <span>Salvar Venda</span>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <section>
+                <div class="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6">
+                    <h2 class="text-xl font-semibold text-gray-700 dark:text-gray-200 mb-6">Controle de Gastos</h2>
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                        <div class="lg:col-span-2">
+                            <div class="overflow-x-auto">
+                                <table class="min-w-full">
+                                    <thead class="border-b border-gray-200 dark:border-gray-700">
+                                        <tr>
+                                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Descrição</th>
+                                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Valor</th>
+                                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Data</th>
+                                            <th class="relative px-4 py-2"><span class="sr-only">Ações</span></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="expensesTableBody" class="divide-y divide-gray-200 dark:divide-gray-700"></tbody>
+                                </table>
+                                <div id="emptyExpensesState" class="hidden text-center py-12">
+                                    <i data-lucide="receipt" class="mx-auto h-12 w-12 text-gray-400"></i>
+                                    <h3 class="mt-2 text-sm font-medium text-gray-900 dark:text-gray-200">Nenhum gasto registrado</h3>
+                                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Adicione um gasto para começar a monitorar.</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4 mb-6">
+                                <div class="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
+                                    <h4 class="text-sm text-gray-500 dark:text-gray-400 flex items-center"><i data-lucide="calendar" class="w-4 h-4 mr-2"></i>Gastos Hoje</h4>
+                                    <p id="todayExpensesTotal" class="text-xl font-bold text-red-600 dark:text-red-400">R$ 0,00</p>
+                                </div>
+                                <div class="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
+                                    <h4 class="text-sm text-gray-500 dark:text-gray-400 flex items-center"><i data-lucide="calendar-days" class="w-4 h-4 mr-2"></i>Gastos no Mês</h4>
+                                    <p id="monthExpensesTotal" class="text-xl font-bold text-red-600 dark:text-red-400">R$ 0,00</p>
+                                </div>
+                            </div>
+                            <h3 class="text-lg font-medium text-gray-800 dark:text-gray-100 mb-4">Adicionar Gasto</h3>
+                            <form id="addExpenseForm" class="space-y-4">
+                                <div>
+                                    <label for="expenseDescriptionInput" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Descrição</label>
+                                    <input type="text" id="expenseDescriptionInput" placeholder="Ex: Conta de luz" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                                </div>
+                                <div>
+                                    <label for="expenseAmountInput" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Valor (R$)</label>
+                                    <input type="number" id="expenseAmountInput" min="0" step="0.01" placeholder="Ex: 150.50" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                                </div>
+                                <div>
+                                    <label for="expenseDateInput" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Data do Gasto</label>
+                                    <input type="date" id="expenseDateInput" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                                </div>
+                                <button type="submit" class="w-full bg-orange-600 text-white font-semibold py-2 px-4 rounded-lg shadow-md hover:bg-orange-700 focus:outline-none focus:ring-2 focus:ring-orange-500 transition duration-200 flex items-center justify-center space-x-2">
+                                    <i data-lucide="save" class="w-5 h-5"></i>
+                                    <span>Salvar Gasto</span>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+        <div id="clientModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4 hidden">
+            <div id="modalContent" class="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-lg p-6 sm:p-8 modal-enter">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 id="modalTitle" class="text-2xl font-bold text-gray-800 dark:text-gray-100">Adicionar Novo Cliente</h3>
+                    <button id="closeModalBtn" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"> <i data-lucide="x" class="w-6 h-6"></i> </button>
+                </div>
+                <form id="clientForm">
+                    <input type="hidden" id="clientId">
+                    <div class="space-y-4">
+                        <div>
+                            <label for="fullName" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Nome Completo</label>
+                            <input type="text" id="fullName" name="fullName" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                        </div>
+                        <div>
+                            <label for="email" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">E-mail</label>
+                            <input type="email" id="email" name="email" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                        </div>
+                        <div>
+                            <label for="whatsapp" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">WhatsApp</label>
+                            <input type="tel" id="whatsapp" name="whatsapp" placeholder="(99) 99999-9999" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="purchaseDate" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Data da Compra</label>
+                                <input type="date" id="purchaseDate" name="purchaseDate" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                            </div>
+                            <div>
+                                <label for="saleDate" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Data de Vencimento</label>
+                                <input type="date" id="saleDate" name="saleDate" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                            </div>
+                        </div>
+                        <div>
+                            <label for="renewalStatus" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Status da Renovação</label>
+                            <select id="renewalStatus" name="renewalStatus" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                                <option value="nao_renovado">Não Renovado</option>
+                                <option value="renovado">Renovado</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mt-8 flex justify-end space-x-4">
+                        <button type="button" id="cancelBtn" class="bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 font-semibold py-2 px-4 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-500 focus:outline-none focus:ring-2 focus:ring-gray-400 transition duration-200">Cancelar</button>
+                        <button type="submit" class="bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg shadow-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200">Salvar Cliente</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <div id="expenseModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4 hidden">
+            <div id="expenseModalContent" class="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-lg p-6 sm:p-8 modal-enter">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 id="expenseModalTitle" class="text-2xl font-bold text-gray-800 dark:text-gray-100">Editar Gasto</h3>
+                    <button id="closeExpenseModalBtn" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"> <i data-lucide="x" class="w-6 h-6"></i> </button>
+                </div>
+                <form id="editExpenseForm">
+                    <input type="hidden" id="expenseId">
+                    <div class="space-y-4">
+                        <div>
+                            <label for="expenseDescriptionEdit" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Descrição</label>
+                            <input type="text" id="expenseDescriptionEdit" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                        </div>
+                        <div>
+                            <label for="expenseAmountEdit" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Valor (R$)</label>
+                            <input type="number" id="expenseAmountEdit" min="0" step="0.01" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                        </div>
+                        <div>
+                            <label for="expenseDateEdit" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Data do Gasto</label>
+                            <input type="date" id="expenseDateEdit" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                        </div>
+                    </div>
+                    <div class="mt-8 flex justify-end space-x-4">
+                        <button type="button" id="cancelEditExpenseBtn" class="bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 font-semibold py-2 px-4 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-500 focus:outline-none focus:ring-2 focus:ring-gray-400 transition duration-200">Cancelar</button>
+                        <button type="submit" class="bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg shadow-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200">Salvar Alterações</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            // --- Lógica de Login e Visibilidade ---
+            const loginSection = document.getElementById('login-section');
+            const dashboardSection = document.getElementById('dashboard-section');
+            const loginForm = document.getElementById('loginForm');
+            const userInput = document.getElementById('user');
+            const passwordInput = document.getElementById('password');
+            const errorMessage = document.getElementById('errorMessage');
+            const logoutBtn = document.getElementById('logoutBtn');
+
+            const testUser = { user: 'admin', password: '123456' };
+
+            loginForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const enteredUser = userInput.value;
+                const enteredPassword = passwordInput.value;
+
+                if (enteredUser === testUser.user && enteredPassword === testUser.password) {
+                    errorMessage.classList.add('hidden');
+                    loginSection.classList.add('hidden');
+                    dashboardSection.classList.remove('hidden');
+                    initializeDashboard();
+                } else {
+                    errorMessage.classList.remove('hidden');
+                }
+            });
+
+            logoutBtn.addEventListener('click', () => {
+                dashboardSection.classList.add('hidden');
+                loginSection.classList.remove('hidden');
+                passwordInput.value = '';
+            });
+
+            // --- Lógica do Dashboard ---
+            const initializeDashboard = () => {
+
+                // --- Elementos ---
+                const themeToggleBtn = document.getElementById('theme-toggle');
+                const toggleBalanceBtn = document.getElementById('toggle-balance');
+                const balanceValueEl = document.getElementById('balance-value');
+                const balanceIcon = document.getElementById('balance-icon');
+                const editBalanceBtn = document.getElementById('edit-balance-btn');
+                const saveBalanceBtn = document.getElementById('save-balance-btn');
+                const balanceInput = document.getElementById('balance-input');
+                const addClientBtn = document.getElementById('addClientBtn');
+                const clientModal = document.getElementById('clientModal');
+                const modalContent = document.getElementById('modalContent');
+                const closeModalBtn = document.getElementById('closeModalBtn');
+                const cancelBtn = document.getElementById('cancelBtn');
+                const clientForm = document.getElementById('clientForm');
+                const clientTableBody = document.getElementById('clientTableBody');
+                const modalTitle = document.getElementById('modalTitle');
+                const emptyState = document.getElementById('emptyState');
+                const activeClientsCountEl = document.getElementById('active-clients-count');
+                const inactiveClientsCountEl = document.getElementById('inactive-clients-count');
+                const searchInput = document.getElementById('searchInput');
+                const statusFilter = document.getElementById('statusFilter');
+                const renewalFilter = document.getElementById('renewalFilter');
+                const clearFiltersBtn = document.getElementById('clearFiltersBtn');
+                const salesChartCanvas = document.getElementById('salesChart').getContext('2d');
+                const addSaleForm = document.getElementById('addSaleForm');
+                const saleDateInput = document.getElementById('saleDateInput');
+                const saleAmountInput = document.getElementById('saleAmountInput');
+                const addExpenseForm = document.getElementById('addExpenseForm');
+                const expensesTableBody = document.getElementById('expensesTableBody');
+                const todayExpensesTotalEl = document.getElementById('todayExpensesTotal');
+                const monthExpensesTotalEl = document.getElementById('monthExpensesTotal');
+                const emptyExpensesState = document.getElementById('emptyExpensesState');
+                const expenseModal = document.getElementById('expenseModal');
+                const expenseModalContent = document.getElementById('expenseModalContent');
+                const closeExpenseModalBtn = document.getElementById('closeExpenseModalBtn');
+                const cancelEditExpenseBtn = document.getElementById('cancelEditExpenseBtn');
+                const editExpenseForm = document.getElementById('editExpenseForm');
+
+                // --- Variáveis de Estado ---
+                let currentBalance;
+                let isBalanceVisible = true;
+                let salesChart; 
+
+                // --- Lógica do Tema ---
+                themeToggleBtn.addEventListener('click', () => {
+                    const isDark = document.documentElement.classList.toggle('dark');
+                    localStorage.theme = isDark ? 'dark' : 'light';
+                    updateChartTheme();
+                });
+                
+                // --- Lógica de Saldo ---
+                const updateBalanceDisplay = () => {
+                    const formattedBalance = formatCurrency(currentBalance);
+                    balanceValueEl.textContent = isBalanceVisible ? formattedBalance : 'R$ ••••••';
+                };
+
+                toggleBalanceBtn.addEventListener('click', () => {
+                    isBalanceVisible = !isBalanceVisible;
+                    balanceIcon.setAttribute('data-lucide', isBalanceVisible ? 'eye' : 'eye-off');
+                    updateBalanceDisplay();
+                    lucide.createIcons();
+                });
+
+                editBalanceBtn.addEventListener('click', () => {
+                    balanceValueEl.classList.add('hidden');
+                    balanceInput.classList.remove('hidden');
+                    balanceInput.value = currentBalance.toFixed(2);
+                    balanceInput.focus();
+                    editBalanceBtn.classList.add('hidden');
+                    saveBalanceBtn.classList.remove('hidden');
+                    toggleBalanceBtn.classList.add('hidden');
+                });
+
+                const finishBalanceEdit = (saveChanges = false) => {
+                    if (saveChanges) {
+                        const newBalance = parseFloat(balanceInput.value);
+                        if (!isNaN(newBalance)) {
+                            currentBalance = newBalance;
+                            balanceValueEl.dataset.balance = currentBalance;
+                        }
+                    }
+                    updateBalanceDisplay(); 
+                    balanceValueEl.classList.remove('hidden');
+                    balanceInput.classList.add('hidden');
+                    editBalanceBtn.classList.remove('hidden');
+                    saveBalanceBtn.classList.add('hidden');
+                    toggleBalanceBtn.classList.remove('hidden');
+                };
+
+                saveBalanceBtn.addEventListener('click', () => finishBalanceEdit(true));
+                balanceInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') { e.preventDefault(); finishBalanceEdit(true); }
+                    if (e.key === 'Escape') { finishBalanceEdit(false); }
+                });
+                
+                // --- Funções Utilitárias ---
+                const formatDate = (dateString) => {
+                    if (!dateString) return 'N/A';
+                    const [year, month, day] = dateString.split('-');
+                    return `${day}/${month}/${year}`;
+                };
+                const formatCurrency = (value) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+
+                // --- Lógica dos Clientes ---
+                let clients = [
+                    { id: 1, fullName: 'Ana Silva', email: 'ana.silva@example.com', whatsapp: '(11) 98765-4321', purchaseDate: '2024-11-01', saleDate: '2025-11-01', renewalStatus: 'nao_renovado' },
+                    { id: 2, fullName: 'Bruno Costa', email: 'bruno.costa@example.com', whatsapp: '(21) 91234-5678', purchaseDate: '2023-10-10', saleDate: '2024-10-10', renewalStatus: 'renovado' },
+                ];
+
+                const renderClientsData = () => {
+                    const searchTerm = searchInput.value.toLowerCase();
+                    const statusValue = statusFilter.value;
+                    const renewalValue = renewalFilter.value;
+                    clientTableBody.innerHTML = ''; 
+                    
+                    let filteredClients = clients.filter(client => {
+                        const searchMatch = client.fullName.toLowerCase().includes(searchTerm);
+                        const today = new Date(); today.setHours(0, 0, 0, 0); 
+                        const expirationDate = new Date(client.saleDate + 'T00:00:00');
+                        const currentStatus = expirationDate >= today ? 'ativo' : 'inativo';
+                        const statusMatch = statusValue === 'todos' || currentStatus === statusValue;
+                        const renewalMatch = renewalValue === 'todos' || client.renewalStatus === renewalValue;
+                        return searchMatch && statusMatch && renewalMatch;
+                    });
+
+                    let activeCount = 0;
+                    clients.forEach(client => {
+                        const today = new Date(); today.setHours(0, 0, 0, 0); 
+                        const expirationDate = new Date(client.saleDate + 'T00:00:00');
+                        if (expirationDate >= today) activeCount++;
+                    });
+                    activeClientsCountEl.textContent = activeCount;
+                    inactiveClientsCountEl.textContent = clients.length - activeCount;
+
+                    if (filteredClients.length === 0) {
+                        emptyState.classList.remove('hidden');
+                    } else {
+                        emptyState.classList.add('hidden');
+                        filteredClients.forEach(client => {
+                            const today = new Date(); today.setHours(0, 0, 0, 0); 
+                            const expirationDate = new Date(client.saleDate + 'T00:00:00');
+                            const status = expirationDate >= today ? 'ativo' : 'inativo';
+                            const renewalText = client.renewalStatus === 'renovado' ? 'Renovado' : 'Não Renovado';
+                            const renewalClasses = client.renewalStatus === 'renovado' 
+                                ? 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300' 
+                                : 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
+
+                            const row = document.createElement('tr');
+                            row.className = 'hover:bg-gray-50 dark:hover:bg-gray-700';
+                            row.innerHTML = `
+                                <td class="px-6 py-4 whitespace-nowrap"><div class="text-sm font-medium text-gray-900 dark:text-white">${client.fullName}</div></td>
+                                <td class="px-6 py-4 whitespace-nowrap"><div class="text-sm text-gray-500 dark:text-gray-400">${client.email}</div><div class="text-sm text-gray-500 dark:text-gray-400">${client.whatsapp}</div></td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">${formatDate(client.purchaseDate)}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">${formatDate(client.saleDate)}</td>
+                                <td class="px-6 py-4 whitespace-nowrap"><span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${status === 'ativo' ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300' : 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300'}">${status.charAt(0).toUpperCase() + status.slice(1)}</span></td>
+                                <td class="px-6 py-4 whitespace-nowrap"><span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${renewalClasses}">${renewalText}</span></td>
+                                <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-2">
+                                    <button data-id="${client.id}" class="edit-btn text-blue-600 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300"><i data-lucide="edit" class="w-5 h-5"></i></button>
+                                    <button data-id="${client.id}" class="delete-btn text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300"><i data-lucide="trash-2" class="w-5 h-5"></i></button>
+                                </td>
+                            `;
+                            clientTableBody.appendChild(row);
+                        });
+                    }
+                    lucide.createIcons();
+                };
+                const openModal = () => { clientModal.classList.remove('hidden'); modalContent.classList.add('modal-enter'); modalContent.classList.remove('modal-leave'); };
+                const closeModal = () => { modalContent.classList.add('modal-leave'); modalContent.classList.remove('modal-enter'); setTimeout(() => { clientModal.classList.add('hidden'); clientForm.reset(); document.getElementById('clientId').value = ''; modalTitle.textContent = 'Adicionar Novo Cliente'; }, 300); };
+                const clearFilters = () => { searchInput.value = ''; statusFilter.value = 'todos'; renewalFilter.value = 'todos'; renderClientsData(); };
+                
+                // --- Lógica do Gráfico de Vendas ---
+                let salesData = [];
+                const updateChartTheme = () => {
+                    if (!salesChart) return;
+                    const isDark = document.documentElement.classList.contains('dark');
+                    const gridColor = isDark ? '#334155' : '#e2e8f0'; 
+                    const textColor = isDark ? '#e2e8f0' : '#475569'; 
+                    salesChart.options.scales.x.grid.color = gridColor; salesChart.options.scales.y.grid.color = gridColor; salesChart.options.scales.x.ticks.color = textColor; salesChart.options.scales.y.ticks.color = textColor; salesChart.options.plugins.legend.labels.color = textColor; salesChart.update();
+                };
+
+                const initChart = () => {
+                    if (salesChart) { salesChart.destroy(); }
+                    const isDark = document.documentElement.classList.contains('dark');
+                    salesChart = new Chart(salesChartCanvas, {
+                        type: 'bar', data: { labels: [], datasets: [{ label: 'Vendas Diárias (R$)', data: [], backgroundColor: 'rgba(59, 130, 246, 0.5)', borderColor: 'rgba(59, 130, 246, 1)', borderWidth: 1, borderRadius: 4 }] },
+                        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, grid: { color: isDark ? '#334155' : '#e2e8f0' }, ticks: { color: isDark ? '#e2e8f0' : '#475569' } }, x: { grid: { color: isDark ? '#334155' : '#e2e8f0' }, ticks: { color: isDark ? '#e2e8f0' : '#475569' } } },
+                            plugins: { legend: { labels: { color: isDark ? '#e2e8f0' : '#475569' } }, tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${formatCurrency(c.parsed.y)}` } } } }
+                    });
+                };
+                const updateChart = () => { salesData.sort((a, b) => new Date(a.date) - new Date(b.date)); salesChart.data.labels = salesData.map(d => formatDate(d.date)); salesChart.data.datasets[0].data = salesData.map(d => d.amount); salesChart.update(); };
+
+                // --- Lógica de Controle de Gastos ---
+                let expenses = [];
+                const updateExpensesSummary = () => {
+                    let todayTotalExpenses = 0, monthTotalExpenses = 0;
+                    const today = new Date();
+                    const todayString = today.toISOString().slice(0, 10);
+                    const currentMonth = today.getMonth();
+                    const currentYear = today.getFullYear();
+
+                    expenses.forEach(expense => {
+                        const expenseDate = new Date(expense.date + "T00:00:00");
+                        if (expense.date === todayString) todayTotalExpenses += expense.amount;
+                        if (expenseDate.getMonth() === currentMonth && expenseDate.getFullYear() === currentYear) {
+                            monthTotalExpenses += expense.amount;
+                        }
+                    });
+                    
+                    todayExpensesTotalEl.textContent = formatCurrency(todayTotalExpenses);
+                    monthExpensesTotalEl.textContent = formatCurrency(monthTotalExpenses);
+                };
+
+                const renderExpensesData = () => {
+                    expensesTableBody.innerHTML = '';
+                    expenses.sort((a, b) => new Date(b.date) - new Date(a.date));
+                    if (expenses.length === 0) {
+                        emptyExpensesState.classList.remove('hidden');
+                    } else {
+                        emptyExpensesState.classList.add('hidden');
+                        expenses.forEach(expense => {
+                            const row = document.createElement('tr');
+                            row.className = 'hover:bg-gray-50 dark:hover:bg-gray-700';
+                            row.innerHTML = `
+                                <td class="px-4 py-3 text-sm font-medium text-gray-800 dark:text-gray-200">${expense.description}</td>
+                                <td class="px-4 py-3 text-sm text-gray-600 dark:text-gray-300">${formatCurrency(expense.amount)}</td>
+                                <td class="px-4 py-3 text-sm text-gray-500 dark:text-gray-400">${formatDate(expense.date)}</td>
+                                <td class="px-4 py-3 text-right">
+                                    <div class="flex items-center justify-end">
+                                        <button data-id="${expense.id}" class="edit-expense-btn text-blue-600 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300 mr-2"> <i data-lucide="edit" class="w-4 h-4"></i> </button>
+                                        <button data-id="${expense.id}" class="delete-expense-btn text-red-500 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"> <i data-lucide="trash-2" class="w-4 h-4"></i> </button>
+                                    </div>
+                                </td>
+                            `;
+                            expensesTableBody.appendChild(row);
+                        });
+                    }
+                    updateExpensesSummary();
+                    lucide.createIcons();
+                };
+                const openExpenseModal = () => { expenseModal.classList.remove('hidden'); expenseModalContent.classList.add('modal-enter'); expenseModalContent.classList.remove('modal-leave'); };
+                const closeExpenseModal = () => { expenseModalContent.classList.add('modal-leave'); expenseModalContent.classList.remove('modal-enter'); setTimeout(() => { expenseModal.classList.add('hidden'); editExpenseForm.reset(); }, 300); };
+
+                // --- Event Listeners ---
+                addClientBtn.addEventListener('click', () => { modalTitle.textContent = 'Adicionar Novo Cliente'; openModal(); });
+                [searchInput, statusFilter, renewalFilter].forEach(el => { el.addEventListener('input', renderClientsData); });
+                clearFiltersBtn.addEventListener('click', clearFilters);
+                closeModalBtn.addEventListener('click', closeModal); cancelBtn.addEventListener('click', closeModal); clientModal.addEventListener('click', (e) => { if (e.target === clientModal) closeModal(); });
+                clientForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const clientData = {
+                        fullName: document.getElementById('fullName').value, email: document.getElementById('email').value, whatsapp: document.getElementById('whatsapp').value,
+                        purchaseDate: document.getElementById('purchaseDate').value, saleDate: document.getElementById('saleDate').value, renewalStatus: document.getElementById('renewalStatus').value,
+                    };
+                    const clientId = document.getElementById('clientId').value;
+                    if (clientId) {
+                        const index = clients.findIndex(c => c.id == clientId);
+                        clients[index] = { id: parseInt(clientId), ...clientData };
+                    } else {
+                        const newId = clients.length > 0 ? Math.max(...clients.map(c => c.id)) + 1 : 1;
+                        clients.push({ id: newId, ...clientData });
+                    }
+                    renderClientsData(); closeModal();
+                });
+                clientTableBody.addEventListener('click', (e) => {
+                    const editBtn = e.target.closest('.edit-btn');
+                    const deleteBtn = e.target.closest('.delete-btn');
+                    if (editBtn) {
+                        const client = clients.find(c => c.id == editBtn.dataset.id);
+                        if (client) {
+                            document.getElementById('clientId').value = client.id; document.getElementById('fullName').value = client.fullName; document.getElementById('email').value = client.email; document.getElementById('whatsapp').value = client.whatsapp; document.getElementById('purchaseDate').value = client.purchaseDate; document.getElementById('saleDate').value = client.saleDate; document.getElementById('renewalStatus').value = client.renewalStatus; modalTitle.textContent = 'Editar Cliente'; openModal();
+                        }
+                    }
+                    if (deleteBtn) {
+                        const idToDelete = parseInt(deleteBtn.dataset.id, 10);
+                        const row = deleteBtn.closest('tr');
+                        if (row) {
+                            row.style.transition = 'opacity 0.3s ease-out, transform 0.3s ease-out'; row.style.opacity = '0'; row.style.transform = 'translateX(20px)';
+                            setTimeout(() => { clients = clients.filter(c => c.id !== idToDelete); renderClientsData(); }, 300);
+                        }
+                    }
+                });
+                addSaleForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const saleDate = saleDateInput.value;
+                    const saleAmount = parseFloat(saleAmountInput.value);
+                    if (saleDate && !isNaN(saleAmount)) {
+                        const existingSaleIndex = salesData.findIndex(d => d.date === saleDate);
+                        if (existingSaleIndex > -1) { 
+                            const oldAmount = salesData[existingSaleIndex].amount;
+                            currentBalance = currentBalance - oldAmount + saleAmount;
+                            salesData[existingSaleIndex].amount = saleAmount;
+                        } else { 
+                            currentBalance += saleAmount;
+                            salesData.push({ date: saleDate, amount: saleAmount }); 
+                        }
+                        balanceValueEl.dataset.balance = currentBalance;
+                        updateChart();
+                        updateBalanceDisplay();
+                        addSaleForm.reset();
+                    }
+                });
+                addExpenseForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const description = document.getElementById('expenseDescriptionInput').value;
+                    const amount = parseFloat(document.getElementById('expenseAmountInput').value);
+                    const date = document.getElementById('expenseDateInput').value;
+                    if(description && !isNaN(amount) && date) {
+                        const newId = expenses.length > 0 ? Math.max(...expenses.map(ex => ex.id)) + 1 : 1;
+                        expenses.push({ id: newId, description, amount, date });
+                        renderExpensesData(); addExpenseForm.reset();
+                    }
+                });
+                closeExpenseModalBtn.addEventListener('click', closeExpenseModal); cancelEditExpenseBtn.addEventListener('click', closeExpenseModal); expenseModal.addEventListener('click', (e) => { if (e.target === expenseModal) closeExpenseModal(); });
+                editExpenseForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const id = document.getElementById('expenseId').value;
+                    const description = document.getElementById('expenseDescriptionEdit').value;
+                    const amount = parseFloat(document.getElementById('expenseAmountEdit').value);
+                    const date = document.getElementById('expenseDateEdit').value;
+                    if (id && description && !isNaN(amount) && date) {
+                        const expenseIndex = expenses.findIndex(ex => ex.id == id);
+                        if (expenseIndex > -1) {
+                            expenses[expenseIndex] = { id: parseInt(id), description, amount, date };
+                            renderExpensesData(); closeExpenseModal();
+                        }
+                    }
+                });
+                expensesTableBody.addEventListener('click', (e) => {
+                    const deleteBtn = e.target.closest('.delete-expense-btn');
+                    const editBtn = e.target.closest('.edit-expense-btn');
+                    if (editBtn) {
+                        const idToEdit = editBtn.dataset.id;
+                        const expense = expenses.find(ex => ex.id == idToEdit);
+                        if (expense) {
+                            document.getElementById('expenseId').value = expense.id; document.getElementById('expenseDescriptionEdit').value = expense.description; document.getElementById('expenseAmountEdit').value = expense.amount; document.getElementById('expenseDateEdit').value = expense.date; openExpenseModal();
+                        }
+                    }
+                    if (deleteBtn) {
+                        const idToDelete = deleteBtn.dataset.id;
+                        expenses = expenses.filter(ex => ex.id != idToDelete);
+                        renderExpensesData();
+                    }
+                });
+                
+                // --- Renderização Inicial do Dashboard ---
+                currentBalance = parseFloat(balanceValueEl.dataset.balance);
+                renderClientsData();
+                initChart();
+                updateChart();
+                renderExpensesData();
+                lucide.createIcons();
+            }
+            
+            // Inicializa ícones da página de login
+            lucide.createIcons();
+        });
+    </script>
+</body>
+</html>
+
